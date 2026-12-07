@@ -29,9 +29,11 @@ DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
-BASE_DIR = Path(__file__).resolve().parents[2]
+from pathlib import Path
 
-CNN_PATH = BASE_DIR / "05_MODELS" / "cnn_initial.pth"
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+MODEL_PATH = BASE_DIR / "05_MODELS" / "cnn_initial.pth"
 FILTER_PATH = BASE_DIR / "05_MODELS" / "face_filter.pth"
 
 
