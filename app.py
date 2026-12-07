@@ -1,23 +1,4 @@
 
-from pathlib import Path
-import streamlit as st
-
-ROOT = Path("/mount/src")
-
-st.write("### Fichiers réellement disponibles sur Streamlit Cloud")
-
-st.write("Racine :", str(ROOT))
-st.write("Contenu de la racine :",
-         [p.name for p in ROOT.iterdir()])
-
-for dossier in ROOT.iterdir():
-    if dossier.is_dir():
-        st.write(
-            f"Contenu de {dossier.name} :",
-            [p.name for p in dossier.iterdir()]
-        )
-
-
 # ============================================================
 # APPLICATION PRINCIPALE - PROJET DEEP LEARNING
 # Classification d'images et prévisions financières
@@ -314,7 +295,10 @@ with col1:
         key="classification",
         use_container_width=True
     ):
-        st.switch_page("pages/1_Classification_images.py")
+
+        st.switch_page(
+            "pages/1_Classification_images.py"
+        )
 
 
 with col2:
@@ -350,7 +334,10 @@ with col2:
         key="previsions",
         use_container_width=True
     ):
-        st.switch_page("pages/2_Previsions_boursiere.py")
+
+        st.switch_page(
+            "pages/2_Previsions_boursiere.py"
+        )
 
 
 # ============================================================
