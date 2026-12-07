@@ -1,4 +1,32 @@
 
+from pathlib import Path
+import streamlit as st
+
+ROOT = Path("/mount/src")
+
+st.write("### Vérification des modèles")
+
+for chemin in [
+    ROOT / "05_MODELS",
+    ROOT / "05_MODELS" / "cnn_initial.pth",
+    ROOT / "03_STOCK_PREDICTION",
+    ROOT / "03_STOCK_PREDICTION" / "models",
+    ROOT / "03_STOCK_PREDICTION" / "models" / "bilstm_ge.pth",
+]:
+    st.write(
+        str(chemin),
+        "Existe :", chemin.exists(),
+        "Est un fichier :", chemin.is_file()
+    )
+
+if (ROOT / "05_MODELS").exists():
+    st.write("Contenu de 05_MODELS :",
+             [f.name for f in (ROOT / "05_MODELS").iterdir()])
+
+if (ROOT / "03_STOCK_PREDICTION" / "models").exists():
+    st.write("Contenu de models :",
+             [f.name for f in (ROOT / "03_STOCK_PREDICTION" / "models").iterdir()])
+
 # ============================================================
 # APPLICATION PRINCIPALE - PROJET DEEP LEARNING
 # Classification d'images et prévisions financières
