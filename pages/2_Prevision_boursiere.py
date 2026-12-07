@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 # ============================================================
-# 1. CONFIGURATION
+# 1. CONFIGURATION ET CHEMINS
 # ============================================================
 
 st.set_page_config(
@@ -26,9 +26,16 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-from pathlib import Path
-
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+STOCK_DIR = (
+    BASE_DIR
+    / "03_STOCK_PREDICTION"
+    / "01_DATA"
+    / "stock"
+)
+
+DATA_PATH = STOCK_DIR / "GE_historical.csv"
 
 MODEL_PATH = (
     BASE_DIR
@@ -37,7 +44,9 @@ MODEL_PATH = (
     / "bilstm_ge.pth"
 )
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = torch.device(
+    "cuda" if torch.cuda.is_available() else "cpu"
+)
 
 LOOKBACK = 60
 HORIZON = 20
@@ -243,35 +252,33 @@ class BiLSTM(nn.Module):
 @st.cache_resource
 def load_model():
 
-    if not MODEL_PATH.exists():
+    if not MODEL_PATH.is_file():
         raise FileNotFoundError(
             f"Modèle introuvable : {MODEL_PATH}"
         )
 
     model = BiLSTM().to(DEVICE)
 
-    try:
-        checkpoint = torch.load(
-            MODEL_PATH,
-            map_location=DEVICE,
-            weights_only=True
-        )
-    except TypeError:
-        checkpoint = torch.load(
-            MODEL_PATH,
-            map_location=DEVICE
-        )
+    checkpoint = torch.load(
+        MODEL_PATH,
+        map_location=DEVICE,
+        weights_only=True
+    )
 
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
+
         state_dict = checkpoint["model_state_dict"]
 
     elif isinstance(checkpoint, dict) and "state_dict" in checkpoint:
+
         state_dict = checkpoint["state_dict"]
 
     else:
+
         state_dict = checkpoint
 
     model.load_state_dict(state_dict)
+
     model.eval()
 
     return model
@@ -299,10 +306,12 @@ def load_scaler():
             )
 
             if matches:
+
                 return joblib.load(matches[0])
 
     raise FileNotFoundError(
-        "Le fichier GE_scaler.pkl est introuvable."
+        "Le fichier GE_scaler.pkl est introuvable. "
+        "Vérifiez sa présence dans 01_DATA/processed."
     )
 
 
@@ -313,7 +322,7 @@ def load_scaler():
 @st.cache_data
 def load_data():
 
-    if not DATA_PATH.exists():
+    if not DATA_PATH.is_file():
         raise FileNotFoundError(
             f"Fichier CSV introuvable : {DATA_PATH}"
         )
@@ -321,12 +330,18 @@ def load_data():
     df = pd.read_csv(DATA_PATH)
 
     date_col = next(
-        (col for col in df.columns if col.lower() == "date"),
+        (
+            col for col in df.columns
+            if col.lower() == "date"
+        ),
         None
     )
 
     close_col = next(
-        (col for col in df.columns if col.lower() == "close"),
+        (
+            col for col in df.columns
+            if col.lower() == "close"
+        ),
         None
     )
 
@@ -343,8 +358,12 @@ def load_data():
         )
 
         df = df.dropna(subset=[date_col])
+
         df = df.sort_values(date_col)
-        df = df.rename(columns={date_col: "Date"})
+
+        df = df.rename(
+            columns={date_col: "Date"}
+        )
 
     else:
 
@@ -358,9 +377,13 @@ def load_data():
         errors="coerce"
     )
 
-    df = df.dropna(subset=["Close"])
+    df = df.dropna(
+        subset=["Close"]
+    )
 
-    return df[["Date", "Close"]].reset_index(drop=True)
+    return df[
+        ["Date", "Close"]
+    ].reset_index(drop=True)
 
 
 # ============================================================
@@ -391,13 +414,21 @@ def forecast_future(model, scaler, data, horizon=20):
             input_tensor = torch.tensor(
                 current_sequence,
                 dtype=torch.float32
-            ).reshape(1, LOOKBACK, 1).to(DEVICE)
+            ).reshape(
+                1,
+                LOOKBACK,
+                1
+            ).to(DEVICE)
 
             prediction = model(input_tensor)
 
-            predicted_value = prediction.cpu().numpy()[0, 0]
+            predicted_value = (
+                prediction.cpu().numpy()[0, 0]
+            )
 
-            predictions_scaled.append(predicted_value)
+            predictions_scaled.append(
+                predicted_value
+            )
 
             current_sequence = np.vstack([
                 current_sequence[1:],
@@ -405,7 +436,9 @@ def forecast_future(model, scaler, data, horizon=20):
             ])
 
     predictions = scaler.inverse_transform(
-        np.array(predictions_scaled).reshape(-1, 1)
+        np.array(
+            predictions_scaled
+        ).reshape(-1, 1)
     ).flatten()
 
     return predictions
@@ -418,12 +451,17 @@ def forecast_future(model, scaler, data, horizon=20):
 try:
 
     model = load_model()
+
     scaler = load_scaler()
+
     df = load_data()
 
 except Exception as e:
 
-    st.error(f"Impossible de charger les ressources : {e}")
+    st.error(
+        f"Impossible de charger les ressources : {e}"
+    )
+
     st.stop()
 
 
@@ -446,6 +484,12 @@ st.markdown(
 # ============================================================
 # 11. INDICATEURS FINANCIERS
 # ============================================================
+
+if len(df) < 2:
+    st.error(
+        "Le fichier historique doit contenir au moins deux observations."
+    )
+    st.stop()
 
 last_price = df["Close"].iloc[-1]
 
@@ -477,6 +521,7 @@ with c1:
 
 with c2:
     color = "#15966A" if variation >= 0 else "#D64545"
+
     st.markdown(f"""
     <div class="metric-card">
         <div class="metric-label">Variation journalière</div>
@@ -564,7 +609,10 @@ st.write(
     "pour estimer le cours de clôture des 20 prochaines séances."
 )
 
-if st.button("Générer les prévisions", use_container_width=True):
+if st.button(
+    "Générer les prévisions",
+    use_container_width=True
+):
 
     try:
 
@@ -602,6 +650,7 @@ if st.button("Générer les prévisions", use_container_width=True):
         )
 
         # Graphique des prévisions
+
         fig, ax = plt.subplots(figsize=(13, 5))
 
         fig.patch.set_facecolor("white")
@@ -656,6 +705,7 @@ if st.button("Générer les prévisions", use_container_width=True):
         plt.close(fig)
 
         # Résumé
+
         final_prediction = predictions[-1]
 
         forecast_variation = (
@@ -684,7 +734,9 @@ if st.button("Générer les prévisions", use_container_width=True):
 
     except Exception as e:
 
-        st.error(f"Une erreur est survenue pendant la prévision : {e}")
+        st.error(
+            f"Une erreur est survenue pendant la prévision : {e}"
+        )
 
 
 # ============================================================
