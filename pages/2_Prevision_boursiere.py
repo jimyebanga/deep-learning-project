@@ -26,11 +26,16 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-STOCK_DIR = BASE_DIR / "03_STOCK_PREDICTION"
+from pathlib import Path
 
-DATA_PATH = STOCK_DIR / "01_DATA" / "stock" / "GE_historical.csv"
-MODEL_PATH = STOCK_DIR / "models" / "bilstm_ge.pth"
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+MODEL_PATH = (
+    BASE_DIR
+    / "03_STOCK_PREDICTION"
+    / "models"
+    / "bilstm_ge.pth"
+)
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
