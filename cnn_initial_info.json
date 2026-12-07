@@ -1,0 +1,14 @@
+{
+    "nom": "CNN initial",
+    "type": "CNN",
+    "framework": "PyTorch",
+    "fichier": "cnn_initial.pth",
+    "classes": [
+        "depressive",
+        "natural"
+    ],
+    "mode_selection": "Comparaison des performances",
+    "dataset_image_size": "48x48",
+    "channels": 1,
+    "usage": "Classification des images selon les labels du dataset"
+}
