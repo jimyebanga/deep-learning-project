@@ -15,7 +15,7 @@ from pathlib import Path
 
 
 # ============================================================
-# 1. CONFIGURATION
+# 1. CONFIGURATION ET CHEMINS
 # ============================================================
 
 st.set_page_config(
@@ -29,7 +29,8 @@ DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
-from pathlib import Path
+# Racine réelle du projet :
+# /mount/src/deep-learning-project
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -293,16 +294,17 @@ cnn_transform = transforms.Compose([
 @st.cache_resource
 def load_models():
 
-    if not CNN_PATH.exists():
+    if not MODEL_PATH.is_file():
         raise FileNotFoundError(
-            f"Modèle CNN introuvable : {CNN_PATH}"
+            f"Modèle CNN introuvable : {MODEL_PATH}"
         )
 
-    if not FILTER_PATH.exists():
+    if not FILTER_PATH.is_file():
         raise FileNotFoundError(
             f"Filtre introuvable : {FILTER_PATH}"
         )
 
+    # Chargement du filtre
     filter_checkpoint = torch.load(
         FILTER_PATH,
         map_location=DEVICE,
@@ -319,8 +321,9 @@ def load_models():
 
     filter_model.eval()
 
+    # Chargement du CNN initial
     cnn_checkpoint = torch.load(
-        CNN_PATH,
+        MODEL_PATH,
         map_location=DEVICE,
         weights_only=True
     )
@@ -394,16 +397,25 @@ def classify_image(image, model, class_names):
 
     confidence = probabilities[0][predicted_index].item()
 
-    return predicted_class, confidence, probabilities[0].cpu().numpy()
+    return (
+        predicted_class,
+        confidence,
+        probabilities[0].cpu().numpy()
+    )
 
 
 # ============================================================
-# 10. CHARGEMENT DES MODELES EN ARRIERE-PLAN
+# 10. CHARGEMENT DES MODELES
 # ============================================================
 
 try:
 
-    filter_model, filter_classes, cnn_model, cnn_classes = load_models()
+    (
+        filter_model,
+        filter_classes,
+        cnn_model,
+        cnn_classes
+    ) = load_models()
 
 except Exception as e:
 
@@ -499,6 +511,7 @@ with left:
 
     else:
         image = None
+
         st.markdown("""
         <div class="result-card">
             <h4>Zone d'importation</h4>
@@ -544,7 +557,6 @@ with right:
 
                 with st.spinner("Analyse de l'image..."):
 
-                    # Première étape : filtrage
                     filter_result, filter_confidence = verify_image(
                         image,
                         filter_model,
@@ -565,7 +577,7 @@ with right:
                         f"{filter_confidence:.2%}"
                     )
 
-                    if filter_result != "visage":
+                    if str(filter_result).strip().lower() != "visage":
 
                         st.warning(
                             "Image rejetée : le filtre n'a pas "
@@ -583,7 +595,6 @@ with right:
                             "Image acceptée par le filtre."
                         )
 
-                        # Deuxième étape : CNN
                         predicted_class, confidence, probabilities = classify_image(
                             image,
                             cnn_model,
